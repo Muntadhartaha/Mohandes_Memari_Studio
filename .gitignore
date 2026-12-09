@@ -1,0 +1,15 @@
+# Heavy generated episodes and renders
+episodes/
+
+# Temporary browser profiles & caches
+.chrome_profile*/
+__pycache__/
+*.py[cod]
+node_modules/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+*.tmp

@@ -1,0 +1,29 @@
+/* Strict Local TTF Font Setup — Mohandes Memari Studio */
+@font-face {
+  font-family: 'Jomhuria';
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  src: url('Jomhuria-Regular.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'Jomhuria';
+  font-style: normal;
+  font-weight: 700;
+  font-display: block;
+  src: url('Jomhuria-Regular.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'IBM Plex Sans Arabic';
+  font-style: normal;
+  font-weight: 500;
+  font-display: block;
+  src: url('IBMPlexSansArabic-Medium.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'IBM Plex Sans Arabic';
+  font-style: normal;
+  font-weight: 700;
+  font-display: block;
+  src: url('IBMPlexSansArabic-Bold.ttf') format('truetype');
+}
