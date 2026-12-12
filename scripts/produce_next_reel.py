@@ -49,16 +49,21 @@ YEMEN_TZ = datetime.timezone(datetime.timedelta(hours=3))
 
 
 def load_google_credentials():
-    """Load Google credentials from GOOGLE_CREDENTIALS_JSON env var (Service Account or OAuth2)."""
+    """Load Google credentials from GOOGLE_CREDENTIALS_JSON env var or local token.json (OAuth2 or Service Account)."""
     raw = os.getenv("GOOGLE_CREDENTIALS_JSON", "").strip()
     if not raw:
         cred_file = os.getenv("GOOGLE_APPLICATION_CREDENTIALS", "").strip()
         if cred_file and Path(cred_file).exists():
             raw = Path(cred_file).read_text(encoding="utf-8").strip()
     if not raw:
+        local_token = REPO_ROOT / "token.json"
+        if local_token.exists():
+            print(f"[AUTH] Loading local {local_token.name}...")
+            raw = local_token.read_text(encoding="utf-8").strip()
+    if not raw:
         raise RuntimeError(
-            "Missing GOOGLE_CREDENTIALS_JSON environment variable. "
-            "Add your Google Service Account JSON or OAuth2 Token JSON to GitHub Secrets."
+            "Missing GOOGLE_CREDENTIALS_JSON environment variable (and no local token.json found). "
+            "Paste the contents of token.json into GitHub Secret GOOGLE_CREDENTIALS_JSON."
         )
 
     info = json.loads(raw)
@@ -67,15 +72,19 @@ def load_google_credentials():
         print("[AUTH] Using Google Service Account credentials.")
         return service_account.Credentials.from_service_account_info(info, scopes=SCOPES)
     elif cred_type == "authorized_user" or "refresh_token" in info:
-        print("[AUTH] Using Google OAuth2 Authorized User credentials.")
+        print("[AUTH] Using Google OAuth2 Authorized User credentials (token.json).")
+        # Ensure from_authorized_user_info works even if token.json omitted "type"
+        if "type" not in info:
+            info["type"] = "authorized_user"
         creds = OAuthCredentials.from_authorized_user_info(info, scopes=SCOPES)
-        if not creds.valid and creds.refresh_token:
+        if (not creds.valid or creds.expired) and creds.refresh_token:
+            print("[AUTH] Refreshing OAuth2 access token...")
             creds.refresh(Request())
         return creds
     else:
         raise ValueError(
             f"Unsupported Google credentials JSON type: '{cred_type}'. "
-            "Expected 'service_account' or 'authorized_user' (with refresh_token)."
+            "Expected OAuth2 token.json ('authorized_user' with 'refresh_token') or 'service_account'."
         )
 
 
