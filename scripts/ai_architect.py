@@ -25,7 +25,7 @@ def generate_episode_blueprint(ep_id: str, topic: str) -> dict:
     if not api_key:
         raise RuntimeError("Missing GEMINI_API_KEY environment variable.")
 
-    model_name = os.getenv("GEMINI_MODEL", "gemini-2.5-pro")
+    model_name = (os.getenv("GEMINI_MODEL") or "").strip()
     constitution = _read_doc("STUDIO_CONSTITUTION.md", 6000)
     references = _read_doc("REFERENCES_AND_CODES.md", 10000)
 
@@ -106,12 +106,17 @@ Ensure "slides" has EXACTLY 3 distinct, high-impact real-world architectural mis
 """
 
     client = genai.Client(api_key=api_key)
-    models_to_try = [model_name]
-    if model_name != "gemini-2.5-flash":
-        models_to_try.append("gemini-2.5-flash")
+    candidates = [model_name, "gemini-2.5-pro", "gemini-3.5-flash-lite"]
+    models_to_try = []
+    for m in candidates:
+        m = (m or "").strip()
+        if m and m not in models_to_try:
+            models_to_try.append(m)
 
     last_err = None
     for m in models_to_try:
+        if not m:
+            continue
         try:
             print(f"[AI] Requesting architectural blueprint for {ep_id} ({topic}) using {m}...")
             response = client.models.generate_content(
