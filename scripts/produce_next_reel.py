@@ -20,11 +20,14 @@ import argparse
 import datetime
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
 
 from dotenv import load_dotenv
+from google import genai
+from google.genai import types
 from google.auth.transport.requests import Request
 from google.oauth2 import service_account
 from google.oauth2.credentials import Credentials as OAuthCredentials
@@ -102,6 +105,106 @@ def find_next_new_episode(sheets_svc, sheet_id: str):
         if ep_id and topic and status == "جديد":
             return idx, ep_id, topic
     return None
+
+
+def auto_replenish_plan(sheets_svc, sheet_id: str, count: int = 15):
+    """
+    When no 'جديد' rows remain in Reels_Plan:
+      1. Reads all existing ep_ids & topics to avoid duplicates and continue sequential numbering.
+      2. Asks gemini-3.5-flash-lite for `count` fresh Arabic architectural/interior reel topics.
+      3. Appends them to `Plan!A:D` with status 'جديد' and logs the replenishment in `Logs!A:D`.
+    """
+    api_key = os.getenv("GEMINI_API_KEY", "").strip()
+    if not api_key:
+        raise RuntimeError("Missing GEMINI_API_KEY environment variable for auto-replenishing Reels_Plan.")
+
+    res = sheets_svc.spreadsheets().values().get(
+        spreadsheetId=sheet_id,
+        range="Plan!A:D",
+    ).execute()
+    rows = res.get("values", [])
+
+    existing_topics = []
+    existing_norm = set()
+    max_num = 0
+    for row in rows[1:]:
+        ep = row[0].strip() if len(row) > 0 else ""
+        tp = row[1].strip() if len(row) > 1 else ""
+        if tp:
+            existing_topics.append(tp)
+            existing_norm.add(tp.lower())
+        m = re.search(r"(\d+)$", ep)
+        if m:
+            max_num = max(max_num, int(m.group(1)))
+
+    prev_list = "\n".join(f"- {t}" for t in existing_topics) if existing_topics else "(لا توجد عناوين سابقة)"
+    prompt = f"""أنت مهندس معماري ومصمم داخلي خبير لقناة «مهندس معماري _ architect».
+نحتاج إلى توليد {count} فكرة جديدة تماماً لحلقات ريلز معماري (مقارنات مخططات ثنائية الأبعاد ❌ مقابل ✅ لمشاكل توزيع الأثاث ومسارات الحركة والأبعاد الهندسية في المنازل والشقق).
+
+العناوين السابقة الموجودة في الجدول (يُمنع تكرارها أو تكرار نفس الفكرة بصياغة مشابهة):
+{prev_list}
+
+المطلوب:
+- أرجع JSON فقط بصيغة: {{"topics": ["عنوان 1", "عنوان 2", ...]}}
+- أن يحتوي "topics" على {count} عنواناً عربياً مختصراً وجذاباً (2 إلى 6 كلمات لكل عنوان)، قابلة للرسم كمخطط معماري 2D واضح (مثل غرف، زوايا، مطابخ، حمامات، مكاتب منزلية، غرف نوم، حدائق، سلالم، مخازن، مجالس، إلخ).
+- لا تذكر أسماء كتب أو أكواد بناء.
+"""
+
+    print(f"[PLAN] No 'جديد' rows found. Asking gemini-3.5-flash-lite for {count} fresh architectural topics...")
+    client = genai.Client(api_key=api_key)
+    response = client.models.generate_content(
+        model="gemini-3.5-flash-lite",
+        contents=prompt,
+        config=types.GenerateContentConfig(
+            response_mime_type="application/json",
+            temperature=0.7,
+        ),
+    )
+    raw = response.text.strip()
+    if raw.startswith("```"):
+        raw = raw.split("\n", 1)[1].rsplit("```", 1)[0].strip()
+    parsed = json.loads(raw)
+    raw_topics = parsed.get("topics", []) if isinstance(parsed, dict) else parsed
+
+    new_topics = []
+    for t in raw_topics:
+        t_clean = str(t).strip()
+        if t_clean and t_clean.lower() not in existing_norm:
+            existing_norm.add(t_clean.lower())
+            new_topics.append(t_clean)
+        if len(new_topics) >= count:
+            break
+
+    if not new_topics:
+        raise RuntimeError("gemini-3.5-flash-lite returned no valid unique topics for auto-replenishment.")
+
+    new_rows = []
+    start_num = max_num + 1
+    for i, tp in enumerate(new_topics):
+        ep_num = start_num + i
+        ep_id = f"ep_short_{ep_num:03d}"
+        new_rows.append([ep_id, tp, "جديد", ""])
+
+    sheets_svc.spreadsheets().values().append(
+        spreadsheetId=sheet_id,
+        range="Plan!A:D",
+        valueInputOption="USER_ENTERED",
+        insertDataOption="INSERT_ROWS",
+        body={"values": new_rows},
+    ).execute()
+
+    first_id = new_rows[0][0]
+    last_id = new_rows[-1][0]
+    print(f"[PLAN] Auto-replenished {len(new_rows)} new episodes ({first_id} -> {last_id}) in Reels_Plan.")
+
+    now_str = datetime.datetime.now(YEMEN_TZ).strftime("%Y-%m-%d %H:%M:%S +03:00")
+    sheets_svc.spreadsheets().values().append(
+        spreadsheetId=sheet_id,
+        range="Logs!A:D",
+        valueInputOption="USER_ENTERED",
+        insertDataOption="INSERT_ROWS",
+        body={"values": [[now_str, f"{first_id}..{last_id}", "تعبئة تلقائية", f"تم توليد وإضافة {len(new_rows)} فكرة ريلز معماري جديدة عبر gemini-3.5-flash-lite."]]},
+    ).execute()
 
 
 def upload_or_update_drive_file(drive_svc, folder_id: str, local_path: Path, drive_name: str, mime_type: str) -> str:
@@ -182,8 +285,10 @@ def main():
             raise RuntimeError("In --dry-run mode, please pass --ep-id and --topic.")
         nxt = find_next_new_episode(sheets_svc, sheet_id)
         if not nxt:
-            print("[PLAN] No episodes with status 'جديد' found in Reels_Plan. Exiting cleanly.")
-            return
+            auto_replenish_plan(sheets_svc, sheet_id, count=15)
+            nxt = find_next_new_episode(sheets_svc, sheet_id)
+            if not nxt:
+                raise RuntimeError("Auto-replenishment succeeded but no 'جديد' row was found in Reels_Plan.")
         row_num, ep_id, topic = nxt
         print(f"[PLAN] Selected row {row_num} -> {ep_id}: {topic}")
 
