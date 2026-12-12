@@ -1,0 +1,13 @@
+{
+  "name": "mohandes-memari-studio",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Autonomous cloud production pipeline for Architectural Reels (مهندس معماري _ architect)",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "render": "node scripts/render_reel.mjs"
+  }
+}
