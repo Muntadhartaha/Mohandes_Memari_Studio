@@ -56,5 +56,12 @@
 
 ---
 
+## 5. AUTHORITATIVE ARCHITECTURAL REFERENCES & CODES (MANDATORY)
+- **Exclusive Standards Source (`REFERENCES_AND_CODES.md`):** Every dimension, circulation path, clearance, furniture proportion, and design rule in all 2D floor plans (`❌` and `✅`) and accompanying text MUST rely exclusively on the standards and references cataloged in `REFERENCES_AND_CODES.md` — especially: **Saudi Building Code (SBC 201 / SBC 1101)**, **Neufert Architects' Data**, **Time-Saver Standards for Interior Design**, **Human Dimension & Interior Space**, **ADA Standards**, **Dimensions.com**, and **First In Architecture**.
+- **Pre-Render Verification:** Whenever any dimension, clearance, or design code requirement needs verification before rendering, consult the open reference links in `REFERENCES_AND_CODES.md` (such as `https://www.dimensions.com`, `https://www.firstinarchitecture.co.uk`, `https://codes.iccsafe.org`, and `https://sbc.gov.sa`) to guarantee 100% engineering accuracy of all floor plans and numbers.
+- **Silent Application Rule (No Citations in Output):** Do **NOT** mention reference names, book titles, website names, or building code names inside the video or in the Arabic social media caption. Apply their exact measurements and engineering standards seamlessly in the floor plans and text only.
+
+---
+
 ## Mandatory Architectural Openings Rule (Zero Sealed Boxes)
 EVERY 2D architectural floor plan MUST include at least ONE **standard hinged door** (with a clear wall gap + 90-degree dashed swing arc) and ONE **architectural window** (double-line glazing symbol) in identical wall coordinates across both `❌` and `✅` plans. Never render a sealed room without entry/exit and natural light.

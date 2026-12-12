@@ -9,12 +9,16 @@ description: >-
 
 # Skill: Architectural Reels Factory (مهندس معماري _ architect)
 
-Whenever asked to produce an episode (`{ep_id}`) for a given architectural topic (`{topic}`), act as a **Senior Architect & Interior Designer**, read `STUDIO_CONSTITUTION.md`, and autonomously engineer, audit, render, and write the caption for TWO deliverables in ONE run:
+Whenever asked to produce an episode (`{ep_id}`) for a given architectural topic (`{topic}`), act as a **Senior Architect & Interior Designer**, read `STUDIO_CONSTITUTION.md` and `REFERENCES_AND_CODES.md`, and autonomously engineer, audit, render, and write the caption for TWO deliverables in ONE run:
 1. **18-second Vertical Reel:** `episodes/{ep_id}/{ep_id}_final.mp4` (1080x1920, 30fps, H.264 `-preset veryfast`, `-crf 20`).
 2. **9:16 Vertical Reel Cover:** `episodes/{ep_id}/{ep_id}_cover.png` (1080x1920, crisp PNG, 1:1 grid-safe centered layout inside y: 420px–1500px).
 
 ## 1. Autonomous Engineering & Zero-Error Audit (CRITICAL)
-- Invent 3 high-impact, real-world architectural/interior layout mistakes and their exact ergonomic solutions (Neufert standards) for `{topic}`.
+- Invent 3 high-impact, real-world architectural/interior layout mistakes and their exact ergonomic solutions for `{topic}`.
+- **MANDATORY STANDARDS & REFERENCES COMPLIANCE (`REFERENCES_AND_CODES.md`):**
+  - Rely **exclusively** on the dimensions, circulation paths, clearances, and design standards in `REFERENCES_AND_CODES.md` (especially: **Saudi Building Code SBC 201/1101**, **Neufert Architects' Data**, **Time-Saver Standards for Interior Design**, **Human Dimension & Interior Space**, **ADA Standards**, **Dimensions.com**, and **First In Architecture**) when drawing the `❌` and `✅` floor plans and writing all metric dimensions.
+  - Before rendering, whenever any measurement or code requirement needs verification, check the open links in `REFERENCES_AND_CODES.md` (`dimensions.com`, `firstinarchitecture.co.uk`, `codes.iccsafe.org`, `sbc.gov.sa`) to guarantee 100% accuracy.
+  - **Silent Application:** Never mention reference names, book titles, or code names inside the video slides or the caption — apply their standards and exact numbers only.
 - **MANDATORY ARCHITECTURAL OPENINGS RULE (ZERO SEALED BOXES):** Every single 2D floor plan (all 3 slides + cover) MUST include at least ONE standard hinged door (`85 cm`, clean wall gap + 90° dashed swing arc — NO sliding/pocket doors) and ONE architectural window (double-line glazing) in **IDENTICAL wall coordinates** across both Top (`❌`) and Bottom (`✅`) plans.
 - **Self-Audit Before Render:** Landscape floor plans (never stretched vertically), zero furniture overlaps, zero door-swing collisions, top-down human figures, and crisp metric dimensions (`cm`) in `#F2C14E`.
 
@@ -48,3 +52,4 @@ Write a concise Arabic caption following this exact structure:
 - "3 قواعد معمارية بسيطة..." followed by 3 bullet points starting with `🔹` summarizing the 3 slides.
 - Engagement CTA: `احفظ الفيديو قد تحتاجه لاحقاً، واكتب لي في التعليقات: أي خطأ تقع فيه حالياً (1، 2، أم 3)؟ 👇`
 - 6 relevant Arabic hashtags starting with `#مهندس_معماري #لبيت_مريح`.
+- **No Reference/Code Names:** Do NOT mention any book, website, or building code names in the caption (only reflect their accurate measurements and engineering rules).
